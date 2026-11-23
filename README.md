@@ -22,6 +22,7 @@ npm install --save eventsource
 - Deno >= 2
 - Bun >= 1.1.23
 - Cloudflare Workers: [partial](#cloudflare-workers)
+- React Native: [see notes](#react-native)
 
 Basically, any environment that supports:
 
@@ -121,6 +122,24 @@ eventSource.addEventListener('message', (event) => console.log(event.data))
 workerd also drops `origin` and `lastEventId` from the `MessageEvent` constructor. This module assigns them itself, so both are correct on Workers today; the workaround goes away once [workerd#6995](https://github.com/cloudflare/workerd/pull/6995) lands.
 
 Workers' native `fetch` encodes header values as UTF-8 itself. This module passes it the original event ID to avoid encoding twice. Custom `fetch` implementations receive a UTF-8 byte string; wrappers that forward to Workers' native `fetch` must decode `Last-Event-ID` back to Unicode first.
+
+### React Native
+
+React Native resolves this module to a separate build, through the `react-native` export condition. Metro picks it automatically. It differs from the main build in two ways:
+
+- React Native's `fetch()` does not stream response bodies, so when no `fetch` is passed, `EventSource` uses `XMLHttpRequest` instead.
+- `Event` and `EventTarget` are missing before React Native 0.86, `MessageEvent` is missing from every version, and Hermes only gained `TextDecoder` in late 2025. The build carries minimal versions of these for its own use, and uses the runtime's own where available. It does not install them as globals.
+
+A custom `fetch` has to stream response bodies, so a wrapper around React Native's `fetch` (as in [setting HTTP request headers](#setting-http-request-headers)) does not work. Wrap a `fetch` that streams instead, such as `expo/fetch`.
+
+React Native's built-in `URL` causes two problems that this module can't work around:
+
+- Before React Native 0.84, it adds a trailing slash to URLs that have neither a query nor a fragment, which changes the path that gets requested.
+- It can't be constructed from another `URL`, so pass the URL to `EventSource` as a string.
+
+Installing a `URL` polyfill such as `react-native-url-polyfill` fixes both.
+
+`XMLHttpRequest` holds on to everything it has received until the request ends. A connection that stays open and receives a lot of data uses more and more memory until it reconnects.
 
 ## Migrating from v1 / v2
 

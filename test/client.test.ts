@@ -430,10 +430,15 @@ test('message event contains correct properties', async () => {
 })
 
 test('will reconnect with last received message id if server disconnects', async () => {
+  // Record every event, not just the most recent: the server writes its three events a few
+  // milliseconds apart, and an `XMLHttpRequest`-based `fetch` (React Native) can deliver them as
+  // one chunk - so `lastArg` may already be the ninth event when the eighth is asserted.
+  const seen: MessageEvent[] = []
   const onMessage = getCallCounter({name: 'onMessage'})
   const onError = getCallCounter<ErrorEvent>({name: 'onError'})
   const url = `${serverUrl}/counter`
   const es = new OurEventSource(url, esInit)
+  es.addEventListener('counter', (event) => seen.push(event))
   es.addEventListener('counter', onMessage.listener)
   es.addEventListener('error', onError.listener)
 
@@ -450,13 +455,12 @@ test('will reconnect with last received message id if server disconnects', async
   await onMessage.waitForCallCount(8)
 
   expect(es.url).toBe(url)
-  expect(onMessage.lastArg).toMatchObject({
+  expect(seen[7]).toMatchObject({
     data: 'Counter is at 8',
     type: 'counter',
     lastEventId: '8',
     origin: serverOrigin,
   })
-  expect(onMessage.callCount).toBe(8)
   await deferClose(es)
 })
 
@@ -1179,9 +1183,11 @@ test('[NON-SPEC] message event contains extended properties (failed connection)'
     defaultPrevented: false,
     cancelable: false,
     timeStamp: expect.any(Number),
-    // Node, Deno, Bun, Chromium, Webkit, Firefox _ALL_ have different messages 😅
+    // Node, Deno, Bun, Chromium, Webkit, Firefox _ALL_ have different messages 😅 React Native
+    // reports the native error description from iOS or Android, or `Network request failed`
+    // where there is none.
     message: expect.stringMatching(
-      /fetch failed|failed to fetch|load failed|attempting to fetch|connection refused|ECONNREFUSED|unable to connect|network connection lost/i,
+      /fetch failed|failed to fetch|load failed|attempting to fetch|connection refused|ECONNREFUSED|unable to connect|network connection lost|network request failed|could not connect|failed to connect/i,
     ),
     code: undefined,
   })

@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.settings",
   "include": ["./src"],
-  "exclude": ["**/__tests__/**"],
+  // `src/react-native` is bundled separately, by `scripts/buildReactNative.ts`
+  "exclude": ["**/__tests__/**", "./src/react-native"],
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src"

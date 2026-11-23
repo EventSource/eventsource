@@ -62,10 +62,13 @@ export const hasBrowserSemantics = suite === 'browser' || suite === 'happy-dom'
  * The server-side runtimes get an explicitly injected `fetch`, which is what the `fetch` option
  * exists for. The browser-like suites deliberately pass nothing and let `EventSource` fall back
  * to its own default, because browsers reject a `globalThis.fetch` invoked without its original
- * receiver. Spread it rather than setting `fetch` to `undefined`, which `exactOptionalPropertyTypes`
- * rightly rejects: absent and "present but undefined" are not the same thing here.
+ * receiver. React Native passes nothing either: its `fetch` does not stream, so the entry point
+ * defaults to one that does. Spread it rather than setting `fetch` to `undefined`, which
+ * `exactOptionalPropertyTypes` rightly rejects: absent and "present but undefined" are not the
+ * same thing here.
  */
-export const esInit: {fetch?: FetchLike} = hasBrowserSemantics ? {} : {fetch: globalThis.fetch}
+export const esInit: {fetch?: FetchLike} =
+  hasBrowserSemantics || suite === 'react-native' ? {} : {fetch: globalThis.fetch}
 
 /** Unconditional `fetch`, for the assertions and custom `fetch` options that call the server. */
 export const request: typeof globalThis.fetch = (...args) => globalThis.fetch(...args)

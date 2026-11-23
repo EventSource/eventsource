@@ -32,6 +32,10 @@
   "exports": {
     ".": {
       "source": "./src/index.ts",
+      "react-native": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/react-native.js"
+      },
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
@@ -39,6 +43,10 @@
   "publishConfig": {
     "exports": {
       ".": {
+        "react-native": {
+          "types": "./dist/index.d.ts",
+          "default": "./dist/react-native.js"
+        },
         "default": "./dist/index.js"
       },
       "./package.json": "./package.json"
@@ -46,7 +54,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsc -p tsconfig.dist.json",
+    "build": "tsc -p tsconfig.dist.json && node scripts/buildReactNative.ts",
     "build:watch": "tsc -p tsconfig.dist.json --watch",
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/main",
@@ -82,6 +90,7 @@
     "@types/node": "^22.20.7",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
+    "esbuild": "^0.28.2",
     "eventsource-encoder": "^1.0.2",
     "happy-dom": "^21.0.4",
     "metro": "^0.83.8",
