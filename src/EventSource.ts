@@ -453,6 +453,11 @@ class EventSourceImpl extends EventTarget implements EventSource {
    * @internal
    */
   #onFetchResponse = async (response: FetchLikeResponse) => {
+    // A response may arrive after the caller has already closed the connection.
+    if (this.#readyState === this.CLOSED) {
+      return
+    }
+
     this.#parser.reset()
 
     const {body, redirected, status, headers} = response
@@ -486,11 +491,6 @@ class EventSourceImpl extends EventTarget implements EventSource {
     const contentType = headers.get('content-type') || ''
     if (!/^[\t\n\r ]*text\/event-stream[\t\n\r ]*(?:;|$)/i.test(contentType)) {
       this.#failConnection('Invalid content type, expected "text/event-stream"', status)
-      return
-    }
-
-    // [spec] …if the readyState attribute is set to a value other than CLOSED…
-    if (this.#readyState === this.CLOSED) {
       return
     }
 
