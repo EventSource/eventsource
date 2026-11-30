@@ -1,5 +1,13 @@
 # 📓 Changelog
 
+## 5.1.6
+
+### Patch Changes
+
+- [#392](https://github.com/EventSource/eventsource/pull/392) [`2950df9`](https://github.com/EventSource/eventsource/commit/2950df9622c04b0e8a6bfd86da1f299a35280cb0) Thanks [@feliciovcm](https://github.com/feliciovcm)! - Clamp the server-sent `retry` value to the maximum timer delay, so a very large value no longer causes a reconnect attempt every millisecond
+
+- [#396](https://github.com/EventSource/eventsource/pull/396) [`283c425`](https://github.com/EventSource/eventsource/commit/283c425f4a316ff2c1d8d1a20060d693cece45eb) Thanks [@mayankdhingra02](https://github.com/mayankdhingra02)! - Ignore responses that arrive after `close()`, including invalid responses that would otherwise emit an error.
+
 ## 5.1.5
 
 ### Patch Changes
