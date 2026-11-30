@@ -603,9 +603,13 @@ function writeAuthed(req: IncomingMessage, res: ServerResponse) {
 }
 
 function writeInvalidStream(req: IncomingMessage, res: ServerResponse) {
-  const status =
-    new URL(req.url || '/', 'http://localhost').searchParams.get('status') === '403' ? 403 : 200
+  const requestedStatus = new URL(req.url || '/', 'http://localhost').searchParams.get('status')
+  const status = requestedStatus === '204' ? 204 : requestedStatus === '403' ? 403 : 200
   res.writeHead(status, {'Content-Type': status === 200 ? 'text/plain' : 'text/event-stream'})
+  if (status === 204) {
+    res.end()
+    return
+  }
   // Keep the response open so the client owns releasing the failed connection.
   res.write('This response is not a usable event stream.')
 }

@@ -604,6 +604,39 @@ test('will not reconnect after explicit `close()`', async () => {
   expect(await request(url).then((res) => res.json())).toMatchObject({clientIdConnects: 1})
 })
 
+test.each([
+  '/invalid-stream?status=204',
+  '/invalid-stream?status=403',
+  '/invalid-stream',
+  '/message-burst',
+])('ignores a response received after explicit close: %s', async (path) => {
+  const events: string[] = []
+  const fetches: Promise<Response>[] = []
+  const es = new OurEventSource(`${serverUrl}${path}`, {
+    fetch(url, init) {
+      const response = request(url, init).then((result) => {
+        // Close after the real HTTP response, before EventSource can validate it.
+        es.close()
+        return result
+      })
+      fetches.push(response)
+      return response
+    },
+  })
+  for (const type of ['open', 'error', 'message']) {
+    es.addEventListener(type, () => events.push(type))
+  }
+
+  try {
+    expect(fetches).toHaveLength(1)
+    await Promise.all(fetches)
+    expect(es.readyState).toBe(OurEventSource.CLOSED)
+    expect(events).toEqual([])
+  } finally {
+    es.close()
+  }
+})
+
 test('will not reconnect after explicit `close()` in `onError`', async () => {
   const onMessage = getCallCounter({name: 'onMessage'})
   const onError = getCallCounter<ErrorEvent>({name: 'onError', onCall: () => es.close()})
