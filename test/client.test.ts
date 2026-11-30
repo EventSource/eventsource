@@ -984,10 +984,12 @@ test('throws on `fetch()` that does not return web-stream', async () => {
   await deferClose(es)
 })
 
-test('[NON-SPEC] emits an error event when `fetch()` rejects with a cyclic cause', async () => {
+test('[NON-SPEC] emits an error event and reconnects when `fetch()` rejects with a cyclic cause', async () => {
   const url = `${serverUrl}/`
 
+  let fetchCalls = 0
   const faultyFetch: FetchLike = async () => {
+    fetchCalls++
     const outer = new TypeError('fetch failed')
     const inner = new Error('socket hang up', {cause: outer})
     outer.cause = inner
@@ -998,14 +1000,60 @@ test('[NON-SPEC] emits an error event when `fetch()` rejects with a cyclic cause
   const es = new OurEventSource(url, {fetch: faultyFetch})
 
   es.addEventListener('error', onError.listener)
-  await onError.waitForCallCount(1)
+  // The second error event comes from the reconnect attempt, after the default 3 s interval
+  await onError.waitForCallCount(2)
 
+  expect(fetchCalls).toBe(2)
   expect(onError.lastArg).toMatchObject({
     type: 'error',
     message: 'TypeError: fetch failed: socket hang up',
   })
   await deferClose(es)
 })
+
+for (const [name, makeError, message] of [
+  [
+    'an error that is its own cause',
+    () => {
+      const err = new Error('boom')
+      err.cause = err
+      return err
+    },
+    'boom',
+  ],
+  [
+    'an `AggregateError` whose `errors` contains itself',
+    () => {
+      const err = new AggregateError([new Error('IPv4')], 'connect failed')
+      err.errors.push(err)
+      return err
+    },
+    'IPv4, connect failed',
+  ],
+  [
+    'sibling errors that share a cause',
+    () => {
+      const cause = new Error('ECONNREFUSED')
+      return new AggregateError([new Error('IPv6', {cause}), new Error('IPv4', {cause})])
+    },
+    'Error: IPv6: ECONNREFUSED, Error: IPv4: ECONNREFUSED',
+  ],
+] as const) {
+  test(`[NON-SPEC] flattens the error message when \`fetch()\` rejects with ${name}`, async () => {
+    const faultyFetch: FetchLike = async () => {
+      throw makeError()
+    }
+
+    const onError = getCallCounter<ErrorEvent>({name: 'onError'})
+    const es = new OurEventSource(`${serverUrl}/`, {fetch: faultyFetch})
+
+    es.addEventListener('error', onError.listener)
+    await onError.waitForCallCount(1)
+
+    expect(onError.lastArg).toMatchObject({type: 'error', message})
+    await deferClose(es)
+  })
+}
 
 test('throws on `fetch()` that does not return a body', async () => {
   const url = `${serverUrl}/`
