@@ -1,5 +1,11 @@
 # 📓 Changelog
 
+## 5.1.7
+
+### Patch Changes
+
+- [#393](https://github.com/EventSource/eventsource/pull/393) [`7cf1798`](https://github.com/EventSource/eventsource/commit/7cf1798d339fea16c3e2992d252b32b5d1799b2d) Thanks [@ofri-peretz](https://github.com/ofri-peretz)! - Fix a stack overflow when `fetch()` rejects with an error whose `cause` chain loops back on itself. The `error` event now fires and the connection reconnects as usual.
+
 ## 5.1.6
 
 ### Patch Changes
