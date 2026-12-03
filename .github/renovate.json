@@ -1,17 +1,30 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "schedule": ["* 0-2 * * 5"],
   "semanticCommitType": "chore",
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "rangeStrategy": "bump",
   "packageRules": [
     {
-      "description": "Keep major-only Node.js and Deno versions floating in GitHub Actions",
+      "description": "Which Node.js versions are supported is a deliberate choice, not a dependency to keep current",
+      "matchDepNames": ["node"],
+      "enabled": false
+    },
+    {
+      "description": "Keep @types/node on the oldest supported Node.js major, so the types do not offer APIs it lacks. Bump it by hand along with engines.node.",
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Keep major-only Deno versions floating in GitHub Actions",
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["uses-with"],
-      "matchDepNames": ["node", "deno"],
+      "matchDepNames": ["deno"],
       "matchCurrentValue": "/^v?[0-9]+([.]x)?$/",
       "matchUpdateTypes": ["minor", "patch"],
       "enabled": false
