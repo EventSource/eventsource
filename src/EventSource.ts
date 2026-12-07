@@ -508,7 +508,9 @@ class EventSourceImpl extends EventTarget implements EventSource {
       return
     }
 
-    const decoder = new TextDecoder()
+    // [spec] …UTF-8 decode, which strips one leading BOM. `eventsource-parser` already strips that
+    // one, so the decoder must keep it: stripping here too would remove a second, literal BOM.
+    const decoder = new TextDecoder('utf-8', {ignoreBOM: true})
 
     const reader = body.getReader()
     let open = true
