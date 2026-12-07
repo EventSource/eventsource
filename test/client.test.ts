@@ -212,6 +212,29 @@ test('can handle unicode data correctly', async () => {
   await deferClose(es)
 })
 
+/** Collects the `message` data of a `/bom` stream until its closing `done` event. */
+async function readBomStream(count: number): Promise<string[]> {
+  const onDone = getCallCounter({name: 'onDone'})
+  const es = new OurEventSource(`${serverUrl}/bom?count=${count}`, esInit)
+  const messages: string[] = []
+  es.addEventListener('message', (evt) => messages.push(evt.data))
+  es.addEventListener('done', onDone.listener)
+
+  await onDone.waitForCallCount(1)
+  await deferClose(es)
+  return messages
+}
+
+test('strips a single leading byte order mark', async () => {
+  expect(await readBomStream(1)).toEqual(['first', 'second'])
+})
+
+test('strips only one leading byte order mark', async () => {
+  // [spec] One leading BOM is stripped. With two, the first line begins with U+FEFF, so its
+  // field name is not `data` and the line is ignored: only the second message is dispatched.
+  expect(await readBomStream(2), 'the first message must be ignored').toEqual(['second'])
+})
+
 test('can use `es.onopen` to listen for open events, nulling it unsubscribes', async () => {
   const onError = getCallCounter<ErrorEvent>({name: 'onError'})
   const onOpen = getCallCounter<Event>({name: 'onOpen'})

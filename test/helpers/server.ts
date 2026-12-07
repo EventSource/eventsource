@@ -89,6 +89,8 @@ export function handleRequest(
       return writeTricklingConnection(req, res)
     case '/unicode':
       return writeUnicode(req, res)
+    case '/bom':
+      return writeBom(req, res)
     case '/redirect':
       return writeRedirect(req, res)
     case '/redirect-target':
@@ -387,6 +389,27 @@ async function writeUnicode(_req: IncomingMessage, res: ServerResponse) {
 
   tryWrite(res, encode({event: 'disconnect', data: 'Thanks for listening'}))
   res.end()
+}
+
+/**
+ * Starts the stream with `?count=` UTF-8 byte order marks (default 1), followed by two messages
+ * and a `done` event. Only one leading BOM is stripped, so with two the first line starts with a
+ * BOM, its field name no longer matches `data` and the first message is ignored.
+ */
+function writeBom(req: IncomingMessage, res: ServerResponse) {
+  const count = Number(new URL(req.url || '/', 'http://localhost').searchParams.get('count') ?? 1)
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  })
+
+  const bom = [0xef, 0xbb, 0xbf]
+  const body = new TextEncoder().encode('data: first\n\ndata: second\n\nevent: done\ndata: end\n\n')
+  tryWrite(res, new Uint8Array([...Array.from({length: count}, () => bom).flat(), ...body]))
+
+  // For some reason, Bun seems to need this to flush
+  tryWrite(res, ':\n')
 }
 
 /* Holds a record of unique IDs and how many times they've been seen on the redirect route */
