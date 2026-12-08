@@ -1,5 +1,11 @@
 # 📓 Changelog
 
+## 5.1.8
+
+### Patch Changes
+
+- [#401](https://github.com/EventSource/eventsource/pull/401) [`c68ab76`](https://github.com/EventSource/eventsource/commit/c68ab7624efc8a55244c4e1abea2285a019d8a20) Thanks [@pacocartones](https://github.com/pacocartones)! - Strip only one leading byte order mark from the stream, as the spec requires. A stream that starts with two no longer has both removed, so its first line is ignored instead of read.
+
 ## 5.1.7
 
 ### Patch Changes
