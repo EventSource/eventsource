@@ -625,6 +625,7 @@ test('will not reconnect after explicit `close()`', async () => {
   // Wait another 500 ms, just to be sure there are no slow reconnects
   await new Promise((resolve) => setTimeout(resolve, 500))
   expect(await request(url).then((res) => res.json())).toMatchObject({clientIdConnects: 1})
+  expect(onError.callCount).toBe(0)
 })
 
 test.each([
@@ -1038,6 +1039,58 @@ test('throws on `fetch()` that does not return web-stream', async () => {
     code: 200,
   })
   await deferClose(es)
+})
+
+test('[NON-SPEC] emits an error event and reconnects when a custom `fetch()` aborts its own request', async () => {
+  const url = `${serverUrl}/`
+
+  let fetchCalls = 0
+  // A custom fetch that gives up on its own, as a connection timeout built on an AbortController would
+  const abortingFetch: FetchLike = async () => {
+    fetchCalls++
+    throw new DOMException('The operation was aborted.', 'AbortError')
+  }
+
+  const onError = getCallCounter<ErrorEvent>({name: 'onError'})
+  const es = new OurEventSource(url, {fetch: abortingFetch})
+
+  es.addEventListener('error', onError.listener)
+  await onError.waitForCallCount(1)
+
+  expect(fetchCalls).toBe(1)
+  expect(es.readyState).toBe(OurEventSource.CONNECTING)
+  await deferClose(es)
+})
+
+test('[NON-SPEC] does not emit an error event when `close()` aborts a pending request', async () => {
+  const url = `${serverUrl}/`
+
+  let fetchCalls = 0
+  let settled: Promise<unknown> = Promise.resolve()
+  // A request that never answers and rejects with an `AbortError` once its signal aborts
+  const pendingFetch: FetchLike = (_url, init) => {
+    fetchCalls++
+    const response = new Promise<never>((_resolve, reject) => {
+      init.signal.addEventListener('abort', () =>
+        reject(new DOMException('The operation was aborted.', 'AbortError')),
+      )
+    })
+    settled = response.catch(() => undefined)
+    return response
+  }
+
+  const onError = getCallCounter<ErrorEvent>({name: 'onError'})
+  const es = new OurEventSource(url, {fetch: pendingFetch})
+  es.addEventListener('error', onError.listener)
+
+  es.close()
+  await settled
+  // One macrotask turn: by then every promise callback from the abort has run
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  expect(onError.callCount).toBe(0)
+  expect(es.readyState).toBe(OurEventSource.CLOSED)
+  expect(fetchCalls).toBe(1)
 })
 
 test('[NON-SPEC] emits an error event and reconnects when `fetch()` rejects with a cyclic cause', async () => {
