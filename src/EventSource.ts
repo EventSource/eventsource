@@ -205,39 +205,24 @@ class EventSourceImpl extends EventTarget implements EventSource {
     return this.#onError
   }
   public set onerror(value: ((this: EventSource, ev: ErrorEvent) => unknown) | null) {
-    if (this.#onError) {
-      this.removeEventListener('error', this.#onError)
-    }
     this.#onError = value
-    if (value) {
-      this.addEventListener('error', value)
-    }
+    this.#setHandlerListener('error', value)
   }
 
   public get onmessage(): ((this: EventSource, ev: MessageEvent) => unknown) | null {
     return this.#onMessage
   }
   public set onmessage(value: ((this: EventSource, ev: MessageEvent) => unknown) | null) {
-    if (this.#onMessage) {
-      this.removeEventListener('message', this.#onMessage)
-    }
     this.#onMessage = value
-    if (value) {
-      this.addEventListener('message', value)
-    }
+    this.#setHandlerListener('message', value)
   }
 
   public get onopen(): ((this: EventSource, ev: Event) => unknown) | null {
     return this.#onOpen
   }
   public set onopen(value: ((this: EventSource, ev: Event) => unknown) | null) {
-    if (this.#onOpen) {
-      this.removeEventListener('open', this.#onOpen)
-    }
     this.#onOpen = value
-    if (value) {
-      this.addEventListener('open', value)
-    }
+    this.#setHandlerListener('open', value)
   }
 
   override addEventListener<K extends keyof EventSourceEventMap>(
@@ -429,6 +414,42 @@ class EventSourceImpl extends EventTarget implements EventSource {
    * @internal
    */
   #onOpen: ((this: EventSource, ev: Event) => unknown) | null = null
+
+  /**
+   * The one listener behind the `on*` handlers ([spec] "the event handler processing algorithm"),
+   * which calls whatever handler is current for the event's type.
+   *
+   * @internal
+   */
+  #onHandlerEvent = (event: Event) => {
+    const type = event.type
+    const handler = (
+      type === 'open' ? this.#onOpen : type === 'error' ? this.#onError : this.#onMessage
+    ) as ((this: EventSource, ev: Event) => unknown) | null
+
+    // [spec] A non-callable value is not invoked (Web IDL), and a return value of false sets the
+    // event's canceled flag.
+    if (typeof handler === 'function' && handler.call(this, event) === false) {
+      event.preventDefault()
+    }
+  }
+
+  /**
+   * Adds or removes the listener behind an `on*` handler ([spec] "activate"/"deactivate an event
+   * handler"). Adding is a no-op while it is registered, so assigning another handler keeps the
+   * place of the first assignment, relative to `addEventListener` listeners. `null` removes it.
+   *
+   * @param type - The event type the handler is for
+   * @param handler - The handler being assigned
+   * @internal
+   */
+  #setHandlerListener(type: string, handler: unknown) {
+    if (handler) {
+      this.addEventListener(type, this.#onHandlerEvent)
+    } else {
+      this.removeEventListener(type, this.#onHandlerEvent)
+    }
+  }
 
   /**
    * Connect to the given URL and start receiving events
@@ -646,7 +667,7 @@ class EventSourceImpl extends EventTarget implements EventSource {
 
     // The `onmessage` property only triggers on messages without an `event` field, or ones that
     // explicitly set `message`. This is handled automatically: the event is dispatched with type
-    // `event.event || 'message'`, and `onmessage` is registered as a `message` event listener.
+    // `event.event || 'message'`, and `onmessage` is called by a `message` event listener.
     this.dispatchEvent(messageEvent)
   }
 

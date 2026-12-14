@@ -14,7 +14,7 @@ import {sharedConfig, standaloneServer} from './vitest.config.ts'
  * required, as workerd refuses to start without one.
  *
  * The one behaviour it does not match the other runtimes on is `on*` handler dispatch;
- * `test/client.test.ts` marks the seven tests that depend on it as known failures.
+ * `test/client.test.ts` marks the fourteen tests that depend on it as known failures.
  */
 export default defineConfig({
   plugins: [
