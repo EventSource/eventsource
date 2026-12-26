@@ -6917,8 +6917,9 @@ EventSource.prototype.dispatchEvent = function dispatchEvent (event) {
   if (!event.type) {
     throw new Error('UNSPECIFIED_EVENT_TYPE_ERR')
   }
-
-  this.emit(event.type, event)
+  // if event is instance of an CustomEvent (or has 'details' property),
+  // send the detail object as the payload for the event
+  this.emit(event.type, event.detail)
 }
 
 /**

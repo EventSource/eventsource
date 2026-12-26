@@ -1,7 +1,3 @@
-# [Unreleased](https://github.com/EventSource/eventsource/compare/v2.0.3...v2.x)
-
-* Fix dispatchEvent wrong implementation ([#288](https://github.com/EventSource/eventsource/issues/288) [#289](https://github.com/EventSource/eventsource/pull/289) Eddy D.)
-
 # [2.0.3](https://github.com/EventSource/eventsource/compare/v2.0.2...v2.0.3)
 
 This is a security-only release for the 2.x branch, which has reached end of life. No further releases are planned. Please [upgrade to a supported version](https://github.com/EventSource/eventsource/blob/main/MIGRATION.md).
