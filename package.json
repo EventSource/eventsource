@@ -1,6 +1,6 @@
 {
   "name": "eventsource",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "W3C compliant EventSource client for Node.js and browser (polyfill)",
   "keywords": [
     "eventsource",
@@ -42,7 +42,6 @@
   "scripts": {
     "test": "mocha --reporter spec && standard",
     "polyfill": "webpack lib/eventsource-polyfill.js example/eventsource-polyfill.js",
-    "postpublish": "git push && git push --tags",
     "coverage": "nyc --reporter=html --reporter=text _mocha --reporter spec"
   },
   "engines": {
@@ -56,5 +55,8 @@
     "globals": [
       "URL"
     ]
+  },
+  "publishConfig": {
+    "tag": "legacy-2"
   }
 }
