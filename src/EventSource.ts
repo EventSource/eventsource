@@ -543,7 +543,7 @@ class EventSourceImpl extends EventTarget implements EventSource {
    * @param err - The error from `fetch()`
    * @internal
    */
-  #onFetchError = (err: Error & {type?: string}) => {
+  #onFetchError = (err: unknown) => {
     this.#controller = undefined
 
     // An abort from `close()` reaches this handler after `close()` has set the state to CLOSED,

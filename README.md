@@ -158,6 +158,8 @@ The `EventSource` constructor accepts an optional `fetch` property in the second
 
 This can be useful in environments where the global `fetch` function is not available - but it can also be used to alter the request/response behaviour.
 
+If your custom `fetch` aborts a request, `EventSource` emits an `error` event and retries. Call `es.close()` to stop reconnecting.
+
 #### Setting HTTP request headers
 
 ```ts

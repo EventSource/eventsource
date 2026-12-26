@@ -1055,9 +1055,9 @@ test('[NON-SPEC] emits an error event and reconnects when a custom `fetch()` abo
   const es = new OurEventSource(url, {fetch: abortingFetch})
 
   es.addEventListener('error', onError.listener)
-  await onError.waitForCallCount(1)
+  await onError.waitForCallCount(2)
 
-  expect(fetchCalls).toBe(1)
+  expect(fetchCalls).toBe(2)
   expect(es.readyState).toBe(OurEventSource.CONNECTING)
   await deferClose(es)
 })
