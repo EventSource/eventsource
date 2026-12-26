@@ -14,7 +14,6 @@ import type {
   EventSourceFetchInit,
   EventSourceInit,
   FetchLike,
-  FetchLikeResponse,
 } from './types.ts'
 
 const DEFAULT_MAX_BUFFER_SIZE = 100 * 1024 * 1024
@@ -439,24 +438,19 @@ class EventSourceImpl extends EventTarget implements EventSource {
     this.#readyState = this.CONNECTING
     this.#controller = new AbortController()
 
-    // Browser tests are failing if we directly call `this.#fetch()`, thus the indirection.
-    const fetch = this.#fetch
-    let response: Promise<FetchLikeResponse>
-    try {
-      response = fetch(this.#url, this.#getRequestOptions())
-    } catch (err) {
-      response = Promise.reject(err)
-    }
-    response.then(this.#onFetchResponse).catch(this.#onFetchError)
+    this.#fetchStream().catch(this.#onFetchError)
   }
 
   /**
-   * Handles the fetch response
+   * Fetch and read the stream so synchronous throws and promise rejections share one error path.
    *
-   * @param response - The Fetch(ish) response
    * @internal
    */
-  #onFetchResponse = async (response: FetchLikeResponse) => {
+  async #fetchStream() {
+    // Calling `this.#fetch()` would bind the browser's fetch to the EventSource instance.
+    const fetch = this.#fetch
+    const response = await fetch(this.#url, this.#getRequestOptions())
+
     // A response may arrive after the caller has already closed the connection.
     if (this.#readyState === this.CLOSED) {
       return
