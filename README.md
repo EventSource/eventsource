@@ -1,6 +1,6 @@
 # eventsource
 
-[![npm version](https://img.shields.io/npm/v/eventsource.svg?style=flat-square)](https://www.npmjs.com/package/eventsource)[![npm bundle size](https://img.shields.io/bundlephobia/minzip/eventsource?style=flat-square)](https://bundlephobia.com/result?p=eventsource)[![npm weekly downloads](https://img.shields.io/npm/dw/eventsource.svg?style=flat-square)](https://www.npmjs.com/package/eventsource)
+[![npm version](https://npmx.dev/api/registry/badge/version/eventsource?color=69E3EE)](https://npmx.dev/package/eventsource) [![Minified + gzip bundle size](https://badge.monster/badge/bundle-gzip/eventsource?color=00C16A)](https://badge.monster/?package=eventsource) [![npm weekly downloads](https://npmx.dev/api/registry/badge/downloads-week/eventsource)](https://npmx.dev/package/eventsource)
 
 WhatWG/W3C-compatible [server-sent events/eventsource](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) client. The module attempts to implement an absolute minimal amount of features/changes beyond the specification.
 
