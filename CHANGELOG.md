@@ -1,5 +1,13 @@
 # 📓 Changelog
 
+## 5.1.9
+
+### Patch Changes
+
+- [#403](https://github.com/EventSource/eventsource/pull/403) [`d6c979c`](https://github.com/EventSource/eventsource/commit/d6c979cc36ddda547ff32741b0050b671c529e3b) Thanks [@pacocartones](https://github.com/pacocartones)! - Fire an `error` event and reconnect when a custom `fetch()` aborts its own request, for example on a connection timeout. Such an abort used to be ignored, so the connection stayed in `CONNECTING` (or `OPEN`, when the stream was cut) with no event and no retry. Aborts from `close()` are still silent.
+
+- [#409](https://github.com/EventSource/eventsource/pull/409) [`bf76f81`](https://github.com/EventSource/eventsource/commit/bf76f814623ff45739f63f4559f3d1e189f4d1a4) Thanks [@musaaak](https://github.com/musaaak)! - Emit an `error` event and retry when a custom `fetch` throws synchronously, just as when it returns a rejected promise.
+
 ## 5.1.8
 
 ### Patch Changes
