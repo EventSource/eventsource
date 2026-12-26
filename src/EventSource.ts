@@ -441,9 +441,13 @@ class EventSourceImpl extends EventTarget implements EventSource {
 
     // Browser tests are failing if we directly call `this.#fetch()`, thus the indirection.
     const fetch = this.#fetch
-    fetch(this.#url, this.#getRequestOptions())
-      .then(this.#onFetchResponse)
-      .catch(this.#onFetchError)
+    let response: Promise<FetchLikeResponse>
+    try {
+      response = fetch(this.#url, this.#getRequestOptions())
+    } catch (err) {
+      response = Promise.reject(err)
+    }
+    response.then(this.#onFetchResponse).catch(this.#onFetchError)
   }
 
   /**
