@@ -1,3 +1,10 @@
+# [1.1.3](https://github.com/EventSource/eventsource/compare/v1.1.2...v1.1.3)
+
+This is a security-only release for the 1.x branch, which has reached end of life. No further releases are planned. Please [upgrade to a supported version](https://github.com/EventSource/eventsource/blob/main/MIGRATION.md).
+
+* Verify TLS certificates by default when connection options are provided. Thanks to Evan Shortiss for [#323](https://github.com/EventSource/eventsource/pull/323).
+* Only send `Authorization`, `Cookie` and `Proxy-Authorization` headers to the origin of the initial request, including on redirects and reconnects.
+
 # [1.1.2](https://github.com/EventSource/eventsource/compare/v1.1.1...v1.1.2)
 
 * Inline origin resolution, drops `original` dependency ([#281](https://github.com/EventSource/eventsource/pull/281) Espen Hovlandsdal)
