@@ -1,5 +1,13 @@
 # 📓 Changelog
 
+## 5.1.8
+
+### Patch Changes
+
+- [#401](https://github.com/EventSource/eventsource/pull/401) [`c68ab76`](https://github.com/EventSource/eventsource/commit/c68ab7624efc8a55244c4e1abea2285a019d8a20) Thanks [@pacocartones](https://github.com/pacocartones)! - Strip only one leading byte order mark from the stream, as the spec requires. A stream that starts with two no longer has both removed, so its first line is ignored instead of read.
+
+- [#410](https://github.com/EventSource/eventsource/pull/410) [`077377c`](https://github.com/EventSource/eventsource/commit/077377c5841c5ab73a76606d3ce90c3a05e8b2f1) Thanks [@renovate](https://github.com/apps/renovate)! - Update `eventsource-parser` to `^4.1.4`.
+
 ## 5.1.7
 
 ### Patch Changes
