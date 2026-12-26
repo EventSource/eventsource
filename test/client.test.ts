@@ -1120,6 +1120,29 @@ test('[NON-SPEC] emits an error event and reconnects when `fetch()` rejects with
   await deferClose(es)
 })
 
+test('[NON-SPEC] emits an error event and reconnects when `fetch()` throws synchronously', async () => {
+  const url = `${serverUrl}/`
+
+  let fetchCount = 0
+  const faultyFetch: FetchLike = () => {
+    fetchCount++
+    throw new Error('sync fetch failure')
+  }
+
+  const onError = getCallCounter<ErrorEvent>({name: 'onError'})
+  const es = new OurEventSource(url, {fetch: faultyFetch})
+
+  es.addEventListener('error', onError.listener)
+  await onError.waitForCallCount(2)
+
+  expect(fetchCount).toBe(2)
+  expect(onError.lastArg).toMatchObject({
+    type: 'error',
+    message: 'sync fetch failure',
+  })
+  await deferClose(es)
+})
+
 for (const [name, makeError, message] of [
   [
     'an error that is its own cause',
