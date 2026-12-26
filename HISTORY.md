@@ -1,6 +1,13 @@
-# [master](https://github.com/EventSource/eventsource/compare/v2.0.2...HEAD)
+# [Unreleased](https://github.com/EventSource/eventsource/compare/v2.0.3...v2.x)
 
 * Fix dispatchEvent wrong implementation ([#288](https://github.com/EventSource/eventsource/issues/288) [#289](https://github.com/EventSource/eventsource/pull/289) Eddy D.)
+
+# [2.0.3](https://github.com/EventSource/eventsource/compare/v2.0.2...v2.0.3)
+
+This is a security-only release for the 2.x branch, which has reached end of life. No further releases are planned. Please [upgrade to a supported version](https://github.com/EventSource/eventsource/blob/main/MIGRATION.md).
+
+* Verify TLS certificates by default when connection options are provided. Thanks to Evan Shortiss for [#323](https://github.com/EventSource/eventsource/pull/323).
+* Only send `Authorization`, `Cookie` and `Proxy-Authorization` headers to the origin of the initial request, including on redirects and reconnects.
 
 # [2.0.2](https://github.com/EventSource/eventsource/compare/v2.0.1...v2.0.2)
 

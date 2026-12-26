@@ -43,7 +43,7 @@ function createHttpsServerWithClientAuth (callback) {
     ca: fs.readFileSync(path.join(__dirname, 'client_certs', 'cacert.crt')),
     passphrase: 'test1234$',
     requestCert: true,
-    rejectAuthorized: true
+    rejectUnauthorized: true
   }
   var server = https.createServer(options)
   configureServer(server, 'https', _port++, callback)
@@ -55,6 +55,7 @@ function configureServer (server, protocol, port, callback) {
   var oldClose = server.close
   server.close = function (closeCb) {
     responses.forEach(function (res) {
+      if (!res.headersSent) res.shouldKeepAlive = false
       res.end()
     })
     oldClose.call(this, function () {
@@ -567,12 +568,13 @@ describe('HTTP Request', function () {
             res.end()
           } else if (req.url === redirectSuffix) {
             clientRequestedRedirectUrl = true
+            assert.equal(req.headers.authorization, 'test')
             res.writeHead(200, {'Content-Type': 'text/event-stream'})
             res.end()
           }
         })
 
-        var es = new EventSource(server.url)
+        var es = new EventSource(server.url, {headers: {Authorization: 'test'}})
         es.onopen = function () {
           assert.ok(clientRequestedRedirectUrl)
           assert.equal(server.url + redirectSuffix, es.url)
@@ -608,6 +610,7 @@ describe('HTTP Request', function () {
         var es = new EventSource(server.url, {
           headers: {
             keep: 'me',
+            'Proxy-Authorization': 'test',
             authorization: 'Bearer someToken',
             cookie: 'some-cookie=yep'
           }
@@ -618,6 +621,7 @@ describe('HTTP Request', function () {
           assert.equal(newServerUrl + redirectSuffix, es.url)
           assert.equal(receivedHeaders.keep, 'me', 'safe header no longer present')
           assert.equal(typeof receivedHeaders.authorization, 'undefined', 'authorization header still present')
+          assert.strictEqual(receivedHeaders['proxy-authorization'], undefined)
           assert.equal(typeof receivedHeaders.cookie, 'undefined', 'cookie header still present')
           server.close(done)
         }
@@ -665,6 +669,47 @@ describe('HTTP Request', function () {
     })
   })
 
+  it('only sends credentials to the initial origin across redirects and a 307 reconnect', function (done) {
+    createServer(function (err, server) {
+      if (err) return done(err)
+
+      var other = server.url.replace('localhost', '127.0.0.1')
+      var visits = 0
+      server.on('request', function (req, res) {
+        assert.equal(req.headers.keep, 'yes')
+        if (req.url === '/') {
+          assert.equal(req.headers.authorization, 'test')
+          res.writeHead(301, {Location: other + '/stream'})
+        } else {
+          assert.strictEqual(req.headers.authorization, undefined)
+          assert.strictEqual(req.headers.cookie, undefined)
+          assert.strictEqual(req.headers['proxy-authorization'], undefined)
+          if (req.url === '/stream' && ++visits === 1) {
+            res.writeHead(307, {Location: other + '/temporary'})
+          } else {
+            res.writeHead(200, {'Content-Type': 'text/event-stream'})
+            res.write('data: ' + req.url + '\n\n')
+          }
+        }
+        res.end()
+      })
+
+      var es = new EventSource(server.url, {
+        headers: {keep: 'yes', Authorization: 'test', Cookie: 'test', 'pRoXy-Authorization': 'test'}
+      })
+      es.reconnectInterval = 0
+      var messages = []
+      es.onmessage = function (event) {
+        messages.push(event.data)
+        if (messages.length === 2) {
+          es.close()
+          assert.deepEqual(messages, ['/temporary', '/stream'])
+          server.close(done)
+        }
+      }
+    })
+  })
+
   it('checks createConnection option', function (done) {
     createServer(function (err, server) {
       if (err) return done(err)
@@ -692,6 +737,26 @@ describe('HTTP Request', function () {
 })
 
 describe('HTTPS Support', function () {
+  it('verifies the server certificate when an options object is provided', function (done) {
+    createHttpsServer(function (err, server) {
+      if (err) return done(err)
+
+      server.on('request', writeEvents(['data: hello\n\n']))
+      var es = new EventSource(server.url, {})
+      es.onopen = function () {
+        es.close()
+        server.close(function () { done(new Error('Accepted an untrusted certificate')) })
+      }
+      es.onerror = function (err) {
+        es.close()
+        server.close(function () {
+          assert.ok(/self.signed|certificate/i.test(err.message), err.message)
+          done()
+        })
+      }
+    })
+  })
+
   it('uses https for https urls', function (done) {
     createHttpsServer(function (err, server) {
       if (err) return done(err)
@@ -705,25 +770,10 @@ describe('HTTPS Support', function () {
       }
     })
   })
-
-  it('fails to connect to self signed servers when options are provided but options.rejectUnauthorized is not specified', function (done) {
-    createHttpsServer(function (err, server) {
-      if (err) return done(err)
-
-      var es = new EventSource(server.url, {})
-      es.onopen = function () {
-        done(new Error('the socket should not have been opened, since options.rejectUnauthorized was not set to true'))
-      }
-      es.onerror = function () {
-        done()
-      }
-    })
-  })
 })
 
 describe('HTTPS Client Certificate Support', function () {
   it('uses client certificate for https urls', function (done) {
-    this.timeout(1500000)
     createHttpsServerWithClientAuth(function (err, server) {
       if (err) return done(err)
 
@@ -1017,9 +1067,8 @@ describe('Reconnection', function () {
           var fn = writeEvents(events)
           fn(req, res)
           eventsSent++
-          // now cause a few errors
-          fn(req, res)
-          eventsSent++
+          // Interrupt the stream without writing a second set of response headers.
+          res.socket.destroy()
         } else {
           assert.equal(EventSource.CONNECTING, es.readyState)
           assert.ok(errorOccurred)

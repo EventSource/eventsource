@@ -2,6 +2,8 @@
 
 ![Build](https://github.com/EventSource/eventsource/actions/workflows/build.yml/badge.svg)
 
+> This is a security-only release for the 2.x branch, which has reached end of life. No further releases are planned. Please [upgrade to a supported version](https://github.com/EventSource/eventsource/blob/main/MIGRATION.md).
+
 This library is a pure JavaScript implementation of the [EventSource](https://html.spec.whatwg.org/multipage/server-sent-events.html#server-sent-events) client. The API aims to be W3C compatible.
 
 You can use it with Node.js or as a browser polyfill for
