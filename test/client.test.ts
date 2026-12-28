@@ -409,6 +409,96 @@ onHandlerTest('on-handlers fire in registration order relative to `addEventListe
   await deferClose(es)
 })
 
+onHandlerTest.each(['open', 'error', 'message'] as const)(
+  'reassigning `es.on%s` keeps the place of the first assignment',
+  (type) => {
+    const order: string[] = []
+    const es = new OurEventSource(`${serverUrl}/`, esInit)
+    es.close()
+
+    // [spec] The event handler's listener is added when it is first set to non-null, and
+    // assigning another handler only changes the value that listener invokes.
+    es[`on${type}`] = () => order.push('first')
+    es.addEventListener(type, () => order.push('addEventListener'))
+    es[`on${type}`] = () => order.push('second')
+    es.dispatchEvent(new Event(type))
+
+    expect(order).toEqual(['second', 'addEventListener'])
+  },
+)
+
+onHandlerTest('assigning `null` and then a new handler re-adds it after other listeners', () => {
+  const order: string[] = []
+  const es = new OurEventSource(`${serverUrl}/`, esInit)
+  es.close()
+
+  // [spec] Setting it to `null` removes the listener, so the next handler is added anew.
+  es.onmessage = () => order.push('first')
+  es.addEventListener('message', () => order.push('addEventListener'))
+  es.onmessage = null
+  es.onmessage = () => order.push('second')
+  es.dispatchEvent(new Event('message'))
+
+  expect(order).toEqual(['addEventListener', 'second'])
+})
+
+onHandlerTest('a function used as both listener and `es.onmessage` fires for each', () => {
+  const onMessage = getCallCounter({name: 'onMessage'})
+  const es = new OurEventSource(`${serverUrl}/`, esInit)
+  es.close()
+
+  es.addEventListener('message', onMessage.listener)
+  es.onmessage = onMessage.listener
+  es.dispatchEvent(new Event('message'))
+
+  expect(onMessage.callCount).toBe(2)
+})
+
+onHandlerTest('`removeEventListener` does not remove the `es.onmessage` handler', () => {
+  const onMessage = getCallCounter({name: 'onMessage'})
+  const es = new OurEventSource(`${serverUrl}/`, esInit)
+  es.close()
+
+  es.onmessage = onMessage.listener
+  es.removeEventListener('message', onMessage.listener)
+  es.dispatchEvent(new Event('message'))
+
+  expect(es.onmessage).toBe(onMessage.listener)
+  expect(onMessage.callCount).toBe(1)
+})
+
+onHandlerTest(
+  'an on-handler is called on the `EventSource`, and only returning `false` cancels the event',
+  () => {
+    const es = new OurEventSource(`${serverUrl}/`, esInit)
+    es.close()
+
+    const receivers: unknown[] = []
+    let returnValue: unknown = false
+    es.onmessage = function () {
+      receivers.push(this)
+      return returnValue
+    }
+
+    expect(es.dispatchEvent(new Event('message', {cancelable: true}))).toBe(false)
+    returnValue = 0
+    expect(es.dispatchEvent(new Event('message', {cancelable: true}))).toBe(true)
+    expect(receivers).toEqual([es, es])
+  },
+)
+
+test('a non-callable `es.onmessage` is not called', () => {
+  const es = new OurEventSource(`${serverUrl}/`, esInit)
+  es.close()
+
+  // [spec] Web IDL returns undefined instead of invoking a callback that is not callable.
+  const handleEvent = vi.fn()
+  es.onmessage = {handleEvent} as never
+  es.dispatchEvent(new Event('message'))
+
+  expect(handleEvent).not.toHaveBeenCalled()
+})
+
 test('message event contains correct properties', async () => {
   const onMessage = getCallCounter({name: 'onMessage'})
   const es = new OurEventSource(`${serverUrl}/counter`, esInit)
