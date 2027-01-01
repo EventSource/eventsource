@@ -574,18 +574,13 @@ class EventSourceImpl extends EventTarget implements EventSource {
       // [spec] Let `corsAttributeState` be `Anonymous`…
       // [spec] …will have their mode set to "cors"…
       mode: 'cors',
+      // [spec] …and their credentials mode set to "same-origin"
+      // [spec] …if the `withCredentials` attribute is `true`, set the credentials mode to "include"…
+      credentials: this.withCredentials ? 'include' : 'same-origin',
       redirect: 'follow',
       headers: {Accept: 'text/event-stream', ...lastEvent},
       cache: 'no-store',
       signal: this.#controller?.signal,
-    }
-
-    // Some environments crash if attempting to set `credentials` where it is not supported,
-    // eg on Cloudflare Workers. To avoid this, we only set it in browser-like environments.
-    if ('window' in globalThis) {
-      // [spec] …and their credentials mode set to "same-origin"
-      // [spec] …if the `withCredentials` attribute is `true`, set the credentials mode to "include"…
-      init.credentials = this.withCredentials ? 'include' : 'same-origin'
     }
 
     return init

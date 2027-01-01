@@ -945,6 +945,29 @@ browserTest(
 )
 
 test.each([
+  {withCredentials: true, credentials: 'include'},
+  {withCredentials: false, credentials: 'same-origin'},
+])(
+  'passes `credentials: $credentials` to `fetch` with `withCredentials: $withCredentials`',
+  ({withCredentials, credentials}) => {
+    let requestInit: EventSourceFetchInit | undefined
+    const es = new OurEventSource(crossOriginUrl, {
+      withCredentials,
+      async fetch(_url, init) {
+        requestInit = init
+        return new Response(null, {status: 204})
+      },
+    })
+
+    try {
+      expect(requestInit).toMatchObject({credentials})
+    } finally {
+      es.close()
+    }
+  },
+)
+
+test.each([
   {contentType: 'Text/Event-Stream', valid: true},
   {contentType: 'TEXT/EVENT-STREAM; charset=utf-8', valid: true},
   {contentType: 'text/event-stream;charset=utf-8', valid: true},
